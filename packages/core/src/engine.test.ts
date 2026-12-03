@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addObject,
+  contentBounds,
   createDocument,
   deserializeDoc,
   edgeAxis,
@@ -1568,5 +1570,96 @@ describe('multi-point shape draw (P49) and resizeAspect', () => {
     expect(en.resize!.rect.w).toBeCloseTo(60)
     expect(en.resize!.rect.h).toBeCloseTo(30)
     en.pointerUp()
+  })
+})
+
+describe('viewport write API', () => {
+  const make = (origin: 'top-left' | 'bottom-left' = 'top-left') => {
+    const e = new Engine({ units: 'px', origin })
+    e.viewport = { x: 0, y: 0, zoom: 1 }
+    return e
+  }
+
+  it('setViewport merges, clamps zoom and emits only on change', () => {
+    const e = make()
+    let n = 0
+    e.subscribe(() => n++)
+    e.setViewport({ x: 10 })
+    expect(e.viewport).toEqual({ x: 10, y: 0, zoom: 1 })
+    expect(n).toBe(1)
+    e.setViewport({ x: 10, y: 0 })
+    expect(n).toBe(1) // no-op
+    e.setViewport({ zoom: 1e9 })
+    expect(e.viewport.zoom).toBe(50)
+    e.setViewport({ zoom: 0 })
+    expect(e.viewport.zoom).toBe(0.02)
+  })
+
+  it('zoomTo keeps the world point under the anchor fixed', () => {
+    for (const origin of ['top-left', 'bottom-left'] as const) {
+      const e = make(origin)
+      e.viewport = { x: 40, y: 300, zoom: 0.8 }
+      const anchor = { x: 200, y: 150 }
+      const before = e.screenToWorld(anchor)
+      e.zoomTo(1.6, anchor)
+      expect(e.viewport.zoom).toBeCloseTo(1.6, 9)
+      const after = e.worldToScreen(before)
+      expect(after.x).toBeCloseTo(anchor.x, 9)
+      expect(after.y).toBeCloseTo(anchor.y, 9)
+    }
+  })
+
+  it('fitBounds centers and fits with padding', () => {
+    for (const origin of ['top-left', 'bottom-left'] as const) {
+      const e = make(origin)
+      e.fitBounds({ x: 100, y: 50, w: 200, h: 100 }, { w: 400, h: 300 })
+      expect(e.viewport.zoom).toBeCloseTo(Math.min(2, 3) * 0.9, 9)
+      const c = e.worldToScreen({ x: 200, y: 100 })
+      expect(c.x).toBeCloseTo(200, 9)
+      expect(c.y).toBeCloseTo(150, 9)
+    }
+  })
+
+  it('fitBounds ignores degenerate input', () => {
+    const e = make()
+    const vp = { ...e.viewport }
+    e.fitBounds({ x: 0, y: 0, w: 0, h: 0 }, { w: 400, h: 300 })
+    e.fitBounds({ x: 0, y: 0, w: 10, h: 10 }, { w: 0, h: 0 })
+    expect(e.viewport).toEqual(vp)
+  })
+
+  it('contentBounds unions object AABBs and honors filter', () => {
+    let doc = createDocument({ units: 'px' })
+    doc = addObject(doc, { id: 'a', kind: 'rect', x: 0, y: 0, w: 10, h: 10 })
+    doc = addObject(doc, { id: 'b', kind: 'rect', x: 100, y: -20, w: 10, h: 10 })
+    doc = addObject(doc, { id: 'c', kind: 'slot', x: 50, y: 50, w: 5, h: 5 })
+    expect(contentBounds(doc)).toEqual({ x: 0, y: -20, w: 110, h: 75 })
+    expect(contentBounds(doc, (o) => o.kind === 'rect')).toEqual({
+      x: 0,
+      y: -20,
+      w: 110,
+      h: 30,
+    })
+    expect(contentBounds(doc, () => false)).toBeNull()
+    expect(contentBounds(createDocument())).toBeNull()
+  })
+
+  it('contentBounds uses the rotated footprint', () => {
+    let doc = createDocument()
+    doc = addObject(doc, {
+      id: 'r',
+      kind: 'rect',
+      x: 0,
+      y: 0,
+      w: 40,
+      h: 10,
+      rot: 90,
+    })
+    // bbox center (20,5); rotating 40×10 by 90° → 10×40 AABB
+    const b = contentBounds(doc)!
+    expect(b.x).toBeCloseTo(15, 9)
+    expect(b.y).toBeCloseTo(-15, 9)
+    expect(b.w).toBeCloseTo(10, 9)
+    expect(b.h).toBeCloseTo(40, 9)
   })
 })

@@ -1,6 +1,6 @@
-import { objPoint } from './geometry'
-import { isShapeKind, shapeAnchors } from './shape'
-import type { Doc, Edge, EdgeEndpoint, Pt, WorldConfig, WorldObject } from './types'
+import { aabbOf, objPoint } from './geometry'
+import { footprintOf, isShapeKind, shapeAnchors } from './shape'
+import type { Doc, Edge, EdgeEndpoint, Pt, Rect, WorldConfig, WorldObject } from './types'
 
 export function createDocument(cfg: WorldConfig = {}): Doc {
   return {
@@ -185,6 +185,32 @@ export function edgeAxis(doc: Doc, e: Edge): RouteAxis {
   return Math.abs(ends.to.x - ends.from.x) >= Math.abs(ends.to.y - ends.from.y)
     ? 'h'
     : 'v'
+}
+
+/** Union of the AABBs of the objects in `doc` passing `filter`
+    (default: all). Rotated and shape objects contribute their
+    footprint's outer rect. Returns null when nothing matches —
+    callers decide the empty-doc fallback. */
+export function contentBounds(
+  doc: Doc,
+  filter?: (o: WorldObject) => boolean,
+): Rect | null {
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  let any = false
+  for (const o of doc.objects) {
+    if (filter && !filter(o)) continue
+    const b = aabbOf(footprintOf(o))
+    x0 = Math.min(x0, b.x)
+    y0 = Math.min(y0, b.y)
+    x1 = Math.max(x1, b.x + b.w)
+    y1 = Math.max(y1, b.y + b.h)
+    any = true
+  }
+  if (!any) return null
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
 }
 
 /** Objects in paint order — `layer` asc, then array order (last = topmost). */

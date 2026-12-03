@@ -110,6 +110,8 @@ export {
 
   addEdge,
 
+  contentBounds,
+
   endpointPos,
 
   edgeEndpoints,
@@ -164,5 +166,5 @@ export { Engine } from './engine'
 
 export type { PointerOpts, EngineListener, ResizeDir, Guide, Mode } from './engine'
 
-export const KIMETRON_VERSION = '1.7.0'
+export const KIMETRON_VERSION = '1.8.0'
 

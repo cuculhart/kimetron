@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatLength } from '@kimetron/core'
 import type { EdgeMarker, EdgeRoute, WorldObject } from '@kimetron/core'
-import { IsleCanvas, useEngine, useEngineVersion } from '@kimetron/react'
+import { IsleCanvas, IsleMiniMap, useEngine, useEngineVersion } from '@kimetron/react'
 import { layoutTasks, SAMPLE_TASKS } from './model'
 import type { Orientation, TaskData } from './model'
 import '../../demo/src/styles.css'
@@ -55,6 +55,20 @@ export function App() {
   }, [engine, orientation])
 
   useEffect(() => relayout(), [relayout])
+
+  // canvas element size — IsleMiniMap needs it for the viewport frame
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [viewSize, setViewSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect()
+      setViewSize({ w: r.width, h: r.height })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -168,19 +182,22 @@ export function App() {
           </>
         )}
       </header>
-      <IsleCanvas
-        engine={engine}
-        style={{ flex: 1 }}
-        renderObject={(o: WorldObject) => {
-          const d = o.data as TaskData | undefined
-          return (
-            <div className="obj-label">
-              <b>{d ? `${d.wbs} ${d.name}` : o.id}</b>
-              {d && <span>{d.effort}d</span>}
-            </div>
-          )
-        }}
-      />
+      <div ref={wrapRef} style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+        <IsleCanvas
+          engine={engine}
+          style={{ position: 'absolute', inset: 0 }}
+          renderObject={(o: WorldObject) => {
+            const d = o.data as TaskData | undefined
+            return (
+              <div className="obj-label">
+                <b>{d ? `${d.wbs} ${d.name}` : o.id}</b>
+                {d && <span>{d.effort}d</span>}
+              </div>
+            )
+          }}
+        />
+        <IsleMiniMap engine={engine} view={viewSize} />
+      </div>
       <footer className="bar">
         <span>scale {engine.scaleText()}</span>
         <span>

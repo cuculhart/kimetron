@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-03
+
+### Added
+
+- `@kimetron/core`: viewport write API. `Engine.setViewport` merges
+  absolute x/y/zoom into the viewport (zoom clamped to the engine
+  limits, no-ops don't emit) — the supported way to write the viewport
+  from app code, since `emit()` is private and a direct
+  `engine.viewport` assignment skips the notification subscribers rely
+  on. `Engine.zoomTo(zoom, anchor)` sets the zoom while keeping the
+  world point under the anchor screen point fixed (the same invariant
+  `wheel()` maintains). `Engine.fitBounds(b, view, pad)` zooms and pans
+  so a world rect fills the view, centered.
+- `@kimetron/core`: `contentBounds(doc, filter?)` — union of the AABBs
+  of the objects passing a filter (rotated and shape objects contribute
+  their footprint's outer rect; null when nothing matches). Shared
+  groundwork for fit-to-content and overview rendering.
+- `@kimetron/react`: `IsleMiniMap` — an overview overlay drawing every
+  object rect plus the current viewport frame as SVG; click/drag pans
+  the canvas so the pointed world location lands at the canvas center.
+  `objectFilter` restricts what appears (e.g. skip transient slots),
+  `objectFill` controls rect fills, and `view` takes the host canvas
+  size in px (the engine holds no reference to the canvas DOM).
+- `@kimetron/dom`: `.ki-minimap` / `.ki-minimap-obj` /
+  `.ki-minimap-view` baseline styles via `injectStyles` (position,
+  frame, cursor — colors stay on `--ki-*` vars for apps to theme).
+- `kimetron-drivers`: `IsleMiniMap` mounted in the demo and plesfeda
+  drivers (the demo exercises the bottom-left origin flip).
+
 ## [1.7.0] - 2026-11-03
 
 ### Added

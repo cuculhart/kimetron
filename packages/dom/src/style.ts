@@ -673,6 +673,10 @@ export function injectStyles(): void {
 .ki-shape { fill: none; }
 .ki-page { position: absolute; left: 0; top: 0; background: var(--ki-page, #fff); border: 1px solid var(--ki-page-border, #b8c4d0); box-shadow: 0 1px 4px rgba(0,0,0,0.08); z-index: 0; pointer-events: none; }
 .ki-hud { position: absolute; top: 8px; right: 8px; padding: 2px 8px; font: 11px/1.4 ui-monospace, monospace; background: rgba(28,39,51,0.85); color: #fff; border-radius: 4px; pointer-events: none; z-index: 20; }
+.ki-minimap { position: absolute; right: 12px; bottom: 12px; width: 180px; height: 120px; border: 1px solid var(--ki-edge, #7d8fa3); border-radius: 4px; background: var(--ki-panel, rgba(255, 255, 255, 0.85)); overflow: hidden; cursor: crosshair; touch-action: none; user-select: none; z-index: 30; }
+.ki-minimap svg { display: block; width: 100%; height: 100%; }
+.ki-minimap-obj { fill: var(--ki-minimap-obj, #9fb0c0); }
+.ki-minimap-view { fill: var(--ki-minimap-view, rgba(58, 123, 213, 0.10)); stroke: var(--ki-minimap-view-line, #3a7bd5); stroke-width: 1.5; }
 `
   document.head.appendChild(el)
 }

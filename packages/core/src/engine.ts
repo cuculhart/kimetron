@@ -290,6 +290,66 @@ export class Engine {
     this.emit()
   }
 
+  /** Merge `vp` into the viewport — the supported way to set absolute
+      x/y/zoom from app code (assigning `engine.viewport` directly works
+      but skips the emit subscribers rely on). Zoom clamps to the engine
+      limits; a no-op change emits nothing. */
+  setViewport(vp: Partial<Viewport>): void {
+    const next: Viewport = {
+      x: vp.x ?? this.viewport.x,
+      y: vp.y ?? this.viewport.y,
+      zoom: Math.min(
+        ZOOM_MAX,
+        Math.max(ZOOM_MIN, vp.zoom ?? this.viewport.zoom),
+      ),
+    }
+    if (
+      next.x === this.viewport.x &&
+      next.y === this.viewport.y &&
+      next.zoom === this.viewport.zoom
+    )
+      return
+    this.viewport = next
+    this.emit()
+  }
+
+  /** Set the zoom while keeping the world point under `anchor`
+      (screen px) fixed — the same invariant `wheel()` maintains. */
+  zoomTo(zoom: number, anchor: Pt): void {
+    const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom))
+    if (z === this.viewport.zoom) return
+    const w = this.screenToWorld(anchor)
+    const u = unitToPx(this.doc.units) * z
+    this.setViewport({
+      zoom: z,
+      x: anchor.x - w.x * u,
+      y:
+        this.doc.origin === 'top-left'
+          ? anchor.y - w.y * u
+          : anchor.y + w.y * u,
+    })
+  }
+
+  /** Zoom and pan so world rect `b` fills `view` (screen px), centered. */
+  fitBounds(b: Rect, view: { w: number; h: number }, pad = 0.9): void {
+    if (b.w <= 0 || b.h <= 0 || view.w <= 0 || view.h <= 0) return
+    const zoom = Math.min(
+      ZOOM_MAX,
+      Math.max(ZOOM_MIN, Math.min(view.w / b.w, view.h / b.h) * pad),
+    )
+    const u = unitToPx(this.doc.units) * zoom
+    const cx = b.x + b.w / 2
+    const cy = b.y + b.h / 2
+    this.setViewport({
+      zoom,
+      x: view.w / 2 - cx * u,
+      y:
+        this.doc.origin === 'top-left'
+          ? view.h / 2 - cy * u
+          : view.h / 2 + cy * u,
+    })
+  }
+
   // --- document ops ---
 
   /** Replace the whole document (e.g. file load). Counts as one undoable commit. */

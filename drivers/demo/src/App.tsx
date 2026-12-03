@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { deserializeDoc, formatLength, serializeDoc } from '@kimetron/core'
 import type { EdgeRoute, Origin, Port, Unit } from '@kimetron/core'
-import { IsleCanvas, useEngine, useEngineVersion } from '@kimetron/react'
+import { IsleCanvas, IsleMiniMap, useEngine, useEngineVersion } from '@kimetron/react'
 import './styles.css'
 
 const UNITS: Unit[] = ['mm', 'cm', 'm', 'inch', 'px']
@@ -33,6 +33,20 @@ export function App() {
   })
   useEngineVersion(engine)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  // canvas element size — IsleMiniMap needs it for the viewport frame
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [viewSize, setViewSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect()
+      setViewSize({ w: r.width, h: r.height })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   const seeded = useRef(false)
   useEffect(() => {
@@ -167,21 +181,24 @@ export function App() {
           onChange={(e) => e.target.files?.[0] && load(e.target.files[0])}
         />
       </header>
-      <IsleCanvas
-        engine={engine}
-        style={{ flex: 1 }}
-        renderObject={(o) => (
-          <div className="obj-label">
-            <b>{o.id}</b>
-            <span>
-              {formatLength(o.w, u)} × {formatLength(o.h, u)}
-            </span>
-            <span>
-              ({formatLength(o.x, u)}, {formatLength(o.y, u)})
-            </span>
-          </div>
-        )}
-      />
+      <div ref={wrapRef} style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+        <IsleCanvas
+          engine={engine}
+          style={{ position: 'absolute', inset: 0 }}
+          renderObject={(o) => (
+            <div className="obj-label">
+              <b>{o.id}</b>
+              <span>
+                {formatLength(o.w, u)} × {formatLength(o.h, u)}
+              </span>
+              <span>
+                ({formatLength(o.x, u)}, {formatLength(o.y, u)})
+              </span>
+            </div>
+          )}
+        />
+        <IsleMiniMap engine={engine} view={viewSize} />
+      </div>
       <footer className="bar">
         <span>scale {engine.scaleText()}</span>
         <span>zoom {(viewport.zoom * 100).toFixed(0)}%</span>

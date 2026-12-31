@@ -179,13 +179,34 @@ export function IsleCanvas({
                 ? {}
                 : {
                     background: o.style?.fill,
-                    borderColor: sel ? undefined : o.style?.stroke,
-                    borderWidth: o.style?.width ?? 1,
-                    borderStyle: o.style?.dash
-                      ? o.style.dash[0] <= 2
-                        ? 'dotted'
-                        : 'dashed'
-                      : undefined,
+                    // 枠線を辺の中心に跨がせる — CSS border は
+                    // (border-box で) 内側にしか引けず、吸着した
+                    // 矩形同士の共有辺が2本分の太さに見えるため、
+                    // outline + 負オフセットで中心跨がりにする。
+                    // 選択中・線なしは従来どおり border
+                    ...(o.style?.stroke && !sel
+                      ? {
+                          borderStyle: 'none',
+                          outlineStyle: o.style.double
+                            ? 'double'
+                            : o.style.dash
+                              ? o.style.dash[0] <= 2
+                                ? 'dotted'
+                                : 'dashed'
+                              : 'solid',
+                          outlineColor: o.style.stroke,
+                          outlineWidth: o.style.width ?? 1,
+                          outlineOffset: -((o.style.width ?? 1) / 2),
+                        }
+                      : {
+                          borderColor: sel ? undefined : o.style?.stroke,
+                          borderWidth: o.style?.width ?? 1,
+                          borderStyle: o.style?.dash
+                            ? o.style.dash[0] <= 2
+                              ? 'dotted'
+                              : 'dashed'
+                            : undefined,
+                        }),
                   }),
             }}
           >
